@@ -3,12 +3,14 @@
 import json
 from pathlib import Path
 
+from rich import box
+from rich.console import Console
+from rich.panel import Panel
+from rich.prompt import IntPrompt, Prompt
+from rich.table import Table
+from rich.text import Text
 
-BANNER = """
-  *  .       *       .      *
-      SPACE MISSION CONTROL
-  .       *       .       *       .
-"""
+
 TODO_FILE = Path("todos.json")
 
 
@@ -17,8 +19,7 @@ def load_tasks():
         return []
 
     with TODO_FILE.open("r", encoding="utf-8") as file:
-        tasks = json.load(file)
-    return tasks
+        return json.load(file)
 
 
 def save_tasks(tasks):
@@ -26,82 +27,108 @@ def save_tasks(tasks):
         json.dump(tasks, file, indent=2)
 
 
-def list_tasks(tasks):
-    if not tasks:
-        print("No missions on the flight plan.")
-        return
+def show_dashboard(console, tasks):
+    console.print(
+        Panel(
+            "[bold white]SPACE MISSION CONTROL[/bold white]\n"
+            "[dim]Your personal flight plan, across the final frontier.[/dim]",
+            border_style="bright_blue",
+            padding=(1, 3),
+        )
+    )
+
+    table = Table(box=box.ROUNDED, border_style="blue", header_style="bold cyan")
+    table.add_column("#", justify="right", style="dim", width=3)
+    table.add_column("Mission")
+    table.add_column("Status", justify="center")
 
     for index, task in enumerate(tasks, start=1):
-        status = "landed" if task["done"] else "in flight"
-        print(f"{index}. [{status}] {task['title']}")
+        status = (
+            Text("LANDED", style="bold green")
+            if task["done"]
+            else Text("IN FLIGHT", style="bold yellow")
+        )
+        table.add_row(str(index), Text(task["title"]), status)
+
+    if not tasks:
+        table.add_row("-", Text("No missions on the flight plan.", style="dim"), "-")
+
+    console.print(Panel(table, title="Flight Plan", border_style="cyan"))
 
 
-def add_task(tasks):
-    title = input("Mission: ").strip()
+def add_task(console, tasks):
+    title = Prompt.ask("[bold cyan]Mission name[/]", console=console).strip()
     if title:
         tasks.append({"title": title, "done": False})
         save_tasks(tasks)
-        print("Mission added to the flight plan.")
+        console.print("[green]Mission added to the flight plan.[/]")
 
 
-def complete_task(tasks):
-    list_tasks(tasks)
+def select_task(console, tasks):
     if not tasks:
+        console.print("[dim]There are no missions to update.[/]")
+        return None
+
+    index = IntPrompt.ask(
+        "[bold cyan]Mission number[/]",
+        console=console,
+        choices=[str(number) for number in range(1, len(tasks) + 1)],
+    )
+    return index - 1
+
+
+def complete_task(console, tasks):
+    index = select_task(console, tasks)
+    if index is None:
         return
 
-    try:
-        index = int(input("Mission number: ")) - 1
-        if 0 <= index < len(tasks):
-            tasks[index]["done"] = True
-            save_tasks(tasks)
-            print("Mission landed successfully.")
-        else:
-            print("Invalid mission number.")
-    except ValueError:
-        print("Please enter a number.")
+    tasks[index]["done"] = True
+    save_tasks(tasks)
+    console.print("[green]Mission landed successfully.[/]")
 
 
-def remove_task(tasks):
-    list_tasks(tasks)
-    if not tasks:
+def remove_task(console, tasks):
+    index = select_task(console, tasks)
+    if index is None:
         return
 
-    try:
-        index = int(input("Mission number: ")) - 1
-        if 0 <= index < len(tasks):
-            removed = tasks.pop(index)
-            save_tasks(tasks)
-            print(f"Mission aborted: {removed['title']}")
-        else:
-            print("Invalid mission number.")
-    except ValueError:
-        print("Please enter a number.")
+    removed = tasks.pop(index)
+    save_tasks(tasks)
+    console.print("Mission aborted:", Text(removed["title"], style="bold"))
 
 
 def main():
+    console = Console()
     tasks = load_tasks()
 
     while True:
-        print(BANNER)
-        print("1. Launch a mission")
-        print("2. View flight plan")
-        print("3. Complete a mission")
-        print("4. Abort a mission")
-        print("5. Return to Earth")
+        console.print()
+        show_dashboard(console, tasks)
 
-        choice = input("Choose: ").strip()
+        menu = Table.grid(padding=(0, 2))
+        menu.add_column(style="bold cyan")
+        menu.add_column()
+        menu.add_row("1", "Launch a mission")
+        menu.add_row("2", "Refresh flight plan")
+        menu.add_row("3", "Complete a mission")
+        menu.add_row("4", "Abort a mission")
+        menu.add_row("5", "Return to Earth")
+        console.print(Panel(menu, title="Command Deck", box=box.ROUNDED))
+
+        choice = Prompt.ask(
+            "[bold cyan]Choose a command[/]",
+            choices=["1", "2", "3", "4", "5"],
+            console=console,
+        )
         if choice == "1":
-            add_task(tasks)
-        elif choice == "2":
-            list_tasks(tasks)
+            add_task(console, tasks)
         elif choice == "3":
-            complete_task(tasks)
+            complete_task(console, tasks)
         elif choice == "4":
-            remove_task(tasks)
+            remove_task(console, tasks)
         elif choice == "5":
+            console.print("[bright_blue]Safe travels, Commander.[/]")
             break
-        else:
-            print("Invalid choice.")
 
 
 if __name__ == "__main__":
