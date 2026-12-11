@@ -1,9 +1,13 @@
-# Placeholder
+# Test
 
-## Overview
+A small collection of demo scripts.
 
-Add a brief description of this project here.
+## Todo App
 
-## Getting Started
+Run the Python todo app:
 
-Add setup and usage instructions here.
+```bash
+python3 todo_app.py
+```
+
+The app provides commands to add, list, complete, and remove tasks. Tasks are saved to `todos.json` in the current directory.
