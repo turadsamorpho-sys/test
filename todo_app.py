@@ -4,6 +4,11 @@ import json
 from pathlib import Path
 
 
+BANNER = """
+  *  .       *       .      *
+      SPACE MISSION CONTROL
+  .       *       .       *       .
+"""
 TODO_FILE = Path("todos.json")
 
 
@@ -23,20 +28,20 @@ def save_tasks(tasks):
 
 def list_tasks(tasks):
     if not tasks:
-        print("No tasks.")
+        print("No missions on the flight plan.")
         return
 
     for index, task in enumerate(tasks, start=1):
-        status = "done" if task["done"] else "todo"
+        status = "landed" if task["done"] else "in flight"
         print(f"{index}. [{status}] {task['title']}")
 
 
 def add_task(tasks):
-    title = input("Task: ").strip()
+    title = input("Mission: ").strip()
     if title:
         tasks.append({"title": title, "done": False})
         save_tasks(tasks)
-        print("Task added.")
+        print("Mission added to the flight plan.")
 
 
 def complete_task(tasks):
@@ -45,13 +50,13 @@ def complete_task(tasks):
         return
 
     try:
-        index = int(input("Task number: ")) - 1
+        index = int(input("Mission number: ")) - 1
         if 0 <= index < len(tasks):
             tasks[index]["done"] = True
             save_tasks(tasks)
-            print("Task completed.")
+            print("Mission landed successfully.")
         else:
-            print("Invalid task number.")
+            print("Invalid mission number.")
     except ValueError:
         print("Please enter a number.")
 
@@ -62,13 +67,13 @@ def remove_task(tasks):
         return
 
     try:
-        index = int(input("Task number: ")) - 1
+        index = int(input("Mission number: ")) - 1
         if 0 <= index < len(tasks):
             removed = tasks.pop(index)
             save_tasks(tasks)
-            print(f"Removed: {removed['title']}")
+            print(f"Mission aborted: {removed['title']}")
         else:
-            print("Invalid task number.")
+            print("Invalid mission number.")
     except ValueError:
         print("Please enter a number.")
 
@@ -77,12 +82,12 @@ def main():
     tasks = load_tasks()
 
     while True:
-        print("\nTodo App")
-        print("1. Add task")
-        print("2. List tasks")
-        print("3. Complete task")
-        print("4. Remove task")
-        print("5. Exit")
+        print(BANNER)
+        print("1. Launch a mission")
+        print("2. View flight plan")
+        print("3. Complete a mission")
+        print("4. Abort a mission")
+        print("5. Return to Earth")
 
         choice = input("Choose: ").strip()
         if choice == "1":

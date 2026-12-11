@@ -1,13 +1,13 @@
 # Test
 
-A small collection of demo scripts.
+A small collection of space-themed demo scripts.
 
-## Todo App
+## Mission Control Todo
 
-Run the Python todo app:
+Run the Python todo app from Mission Control:
 
 ```bash
 python3 todo_app.py
 ```
 
-The app provides commands to add, list, complete, and remove tasks. Tasks are saved to `todos.json` in the current directory.
+The app provides commands to add, list, complete, and remove missions. Missions are saved to `todos.json` in the current directory.
